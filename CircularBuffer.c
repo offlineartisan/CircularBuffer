@@ -15,14 +15,14 @@ struct s_circularBuffer{
     size_t dataSize; //occupied data size
     size_t tailOffset; //head offset, the oldest byte position offset
     size_t headOffset; //tail offset, the lastest byte position offset
-    void *buffer;
+    unsigned char *buffer;
 
 };
 
 extern CircularBuffer CircularBufferCreate(size_t size)
 {
     size_t totalSize = sizeof(struct s_circularBuffer) + size;
-    void *p = malloc(totalSize);
+    unsigned char *p = (unsigned char *)malloc(totalSize);
     CircularBuffer buffer = (CircularBuffer)p;
     buffer->buffer = p + sizeof(struct s_circularBuffer);
     buffer->size = size;
@@ -67,13 +67,13 @@ void CircularBufferPush(CircularBuffer cBuf,void *src, size_t length)
         return;
 
     size_t writableLen = length;
-    void *pSrc = src;
+    const unsigned char *pSrc = (const unsigned char *)src;
     
     if(writableLen > cBuf->size)//in case of size overflow
     {
         size_t overFlowLen = writableLen - cBuf->size;
         writableLen = cBuf->size;
-        pSrc = src + overFlowLen;
+        pSrc = (const unsigned char *)src + overFlowLen;
     }
     
     
@@ -128,7 +128,7 @@ void CircularBufferPush(CircularBuffer cBuf,void *src, size_t length)
     }
 }
 
-size_t inter_circularBuffer_read(CircularBuffer cBuf, size_t length, void *dataOut, bool resetHead)
+static inline size_t inter_circularBuffer_read(CircularBuffer cBuf, size_t length, void *dataOut, bool resetHead)
 {
     if(cBuf->dataSize == 0 || length == 0)
         return 0;
@@ -176,7 +176,7 @@ size_t inter_circularBuffer_read(CircularBuffer cBuf, size_t length, void *dataO
             
             size_t frg2len = rdLen - frg1Len;
             if(dataOut)
-                memcpy(dataOut+frg1Len, cBuf->buffer, frg2len);
+                memcpy((unsigned char *)dataOut + frg1Len, cBuf->buffer, frg2len);
             
             if(resetHead)
             {
@@ -211,7 +211,7 @@ size_t CircularBufferRead(CircularBuffer cBuf, size_t length, void *dataOut)
 //print circular buffer's content into str,
 void CircularBufferPrint(CircularBuffer cBuf, bool hex)
 {
-    char *b = cBuf->buffer;
+    char *b = (char *)cBuf->buffer;
     size_t cSize = CircularBufferGetSize(cBuf);
     char *str = malloc(2*cSize+1);
     
